@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Imposter Word</title>
+<meta name="claude:search" content="A pass-and-play imposter word party game for 3 to 12 players on one phone, with player names, word categories, a discussion timer and a scoreboard. Available in six languages.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#1b1147;color:#fff6e9;font:17px/1.6 system-ui,"Noto Sans Bengali",sans-serif;text-align:center}
+main{max-width:26rem;margin:auto;padding:1rem}
+h1{font-size:2.3rem;line-height:1.3;margin:.6rem 0;color:#ffc94d}
+h2{font-size:1.2rem;margin:1rem 0 .3rem}
+select,input,button{font:inherit;width:100%;padding:.75rem;margin:.3rem 0;border-radius:14px;border:2px solid #5b4aa8;background:#2b1e66;color:inherit;text-align:center}
+button{cursor:pointer;font-weight:600}
+button.go{background:#ff4d7e;border-color:#ff4d7e;color:#1b1147;font-weight:800;box-shadow:0 5px 0 #9c2349}
+button.go:active{transform:translateY(4px);box-shadow:none}
+:focus-visible{outline:3px solid #ffc94d}
+.card{background:#fff6e9;color:#1b1147;border-radius:22px;padding:3rem 1rem;margin:1rem 0;font-size:1.7rem;font-weight:800;border:6px solid #ffc94d}
+.row{display:flex;gap:.5rem}
+.av{width:5.5rem;height:5.5rem;vertical-align:middle;stroke:#111;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+button .av{width:2.8rem;height:2.8rem;margin-inline-end:.6rem}
+.time{font-size:3.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+</style></head><body><main>
+<select id="lang" aria-label="Language"></select><div id="app"></div></main>
+<script>
+const K="name title players start pass show hide imposter clue vote caught escaped again word add remove cat food place thing timeup guess yes no score how reset".split(" ");
+const L={
+en:"English|Imposter Word|Player|Start game|Give the phone to {x}|Reveal my card|Hide card|You are the imposter|Give one clue each, then discuss. {x} goes first.|Vote together: who is the imposter?|Imposter caught!|The imposter escaped!|Next round|The word was|Add player|Remove player|Category|Food|Places|Things|Time is up. Vote now!|{x}, say your guess for the word. Was it right?|Guess was right|Guess was wrong|Scoreboard|Everyone except one imposter sees the same word. Give clues without saying it, then find the imposter.|Reset scores",
+bn:"বাংলা|ইম্পোস্টার শব্দ|খেলোয়াড়|খেলা শুরু|ফোনটি {x}-কে দিন|আমার কার্ড দেখাও|কার্ড লুকান|আপনিই ইম্পোস্টার|প্রত্যেকে একটি করে ক্লু বলুন, তারপর আলোচনা করুন। প্রথমে {x}।|সবাই মিলে ভোট দিন: ইম্পোস্টার কে?|ইম্পোস্টার ধরা পড়েছে!|ইম্পোস্টার বেঁচে গেছে!|পরের রাউন্ড|শব্দটি ছিল|খেলোয়াড় যোগ করুন|খেলোয়াড় কমান|ক্যাটাগরি|খাবার|জায়গা|জিনিস|সময় শেষ। এবার ভোট দিন!|{x}, শব্দটি অনুমান করে বলুন। ঠিক হয়েছে?|অনুমান ঠিক|অনুমান ভুল|স্কোরবোর্ড|একজন ইম্পোস্টার ছাড়া সবাই একই শব্দ দেখে। শব্দটি না বলে ক্লু দিন, তারপর ইম্পোস্টারকে ধরুন।|স্কোর মুছুন",
+hi:"हिन्दी|इम्पोस्टर शब्द|खिलाड़ी|खेल शुरू करें|फ़ोन {x} को दें|मेरा कार्ड दिखाओ|कार्ड छिपाएँ|आप इम्पोस्टर हैं|हर खिलाड़ी एक सुराग दे, फिर चर्चा करें। पहले {x}।|मिलकर वोट करें: इम्पोस्टर कौन है?|इम्पोस्टर पकड़ा गया!|इम्पोस्टर बच गया!|अगला राउंड|शब्द था|खिलाड़ी जोड़ें|खिलाड़ी हटाएँ|श्रेणी|खाना|जगहें|चीज़ें|समय समाप्त। अब वोट करें!|{x}, शब्द का अनुमान बताएँ। क्या सही था?|अनुमान सही|अनुमान गलत|स्कोरबोर्ड|एक इम्पोस्टर को छोड़ सब एक ही शब्द देखते हैं। शब्द बोले बिना सुराग दें, फिर इम्पोस्टर को पकड़ें।|स्कोर मिटाएँ",
+ar:"العربية|كلمة الدخيل|اللاعب|ابدأ اللعبة|أعطِ الهاتف إلى {x}|اعرض بطاقتي|أخفِ البطاقة|أنت الدخيل|كل لاعب يقول تلميحاً ثم تناقشوا. يبدأ {x}.|صوّتوا معاً: من هو الدخيل؟|تم كشف الدخيل!|نجا الدخيل!|الجولة التالية|كانت الكلمة|أضف لاعباً|احذف لاعباً|الفئة|طعام|أماكن|أشياء|انتهى الوقت. صوّتوا الآن!|{x}، خمّن الكلمة. هل كان صحيحاً؟|التخمين صحيح|التخمين خاطئ|النتائج|الجميع يرى الكلمة نفسها ما عدا دخيلاً واحداً. لمّحوا دون قولها ثم اكشفوه.|تصفير النتائج",
+es:"Español|Palabra impostora|Jugador|Empezar partida|Pasa el teléfono a {x}|Ver mi carta|Ocultar carta|Eres el impostor|Cada uno da una pista y luego debaten. Empieza {x}.|Voten juntos: ¿quién es el impostor?|¡Impostor atrapado!|¡El impostor escapó!|Siguiente ronda|La palabra era|Añadir jugador|Quitar jugador|Categoría|Comida|Lugares|Objetos|Se acabó el tiempo. ¡A votar!|{x}, di qué palabra crees que es. ¿Acertó?|Acertó|Falló|Marcador|Todos menos el impostor ven la misma palabra. Den pistas sin decirla y descúbranlo.|Borrar puntos",
+fr:"Français|Mot imposteur|Joueur|Lancer la partie|Donnez le téléphone à {x}|Voir ma carte|Cacher la carte|Vous êtes l’imposteur|Chacun donne un indice, puis débattez. {x} commence.|Votez ensemble : qui est l’imposteur ?|Imposteur démasqué !|L’imposteur s’est échappé !|Manche suivante|Le mot était|Ajouter un joueur|Retirer un joueur|Catégorie|Nourriture|Lieux|Objets|Temps écoulé. Votez !|{x}, devinez le mot. Était-ce juste ?|Bonne réponse|Mauvaise réponse|Scores|Tous voient le même mot sauf l’imposteur. Donnez des indices sans le dire, puis démasquez-le.|Effacer les scores"};
+const W={
+en:["Mango,Rice,Pizza,Egg,Honey,Ice cream","School,Hospital,Beach,Airport,Market,Library","Umbrella,Mirror,Clock,Key,Bicycle,Camera"],
+bn:["আম,ভাত,পিৎজা,ডিম,মধু,আইসক্রিম","স্কুল,হাসপাতাল,সমুদ্রসৈকত,বিমানবন্দর,বাজার,লাইব্রেরি","ছাতা,আয়না,ঘড়ি,চাবি,সাইকেল,ক্যামেরা"],
+hi:["आम,चावल,पिज़्ज़ा,अंडा,शहद,आइसक्रीम","स्कूल,अस्पताल,समुद्र तट,हवाई अड्डा,बाज़ार,पुस्तकालय","छाता,आईना,घड़ी,चाबी,साइकिल,कैमरा"],
+ar:["مانجو,أرز,بيتزا,بيضة,عسل,مثلجات","مدرسة,مستشفى,شاطئ,مطار,سوق,مكتبة","مظلة,مرآة,ساعة,مفتاح,دراجة,كاميرا"],
+es:["Mango,Arroz,Pizza,Huevo,Miel,Helado","Escuela,Hospital,Playa,Aeropuerto,Mercado,Biblioteca","Paraguas,Espejo,Reloj,Llave,Bicicleta,Cámara"],
+fr:["Mangue,Riz,Pizza,Œuf,Miel,Glace","École,Hôpital,Plage,Aéroport,Marché,Bibliothèque","Parapluie,Miroir,Horloge,Clé,Vélo,Appareil photo"]};
+const $=s=>document.getElementById(s),r=n=>Math.random()*n|0;
+let lang="en",names=["","",""],score=[0,0,0],cat=0,step="home",i=0,spy=0,w=0,first=0,shown=false,left=0,clock,win=false;
+try{const s=JSON.parse(localStorage.getItem("imp"));if(s&&L[s.lang])({lang,names,score}=s)}catch(e){}
+const save=()=>{try{localStorage.setItem("imp",JSON.stringify({lang,names,score}))}catch(e){}};
+for(const k in L)$("lang").add(new Option(L[k].split("|")[0],k));
+$("lang").value=lang;$("lang").onchange=e=>{lang=e.target.value;save();draw()};
+let t;
+const who=p=>names[p]||t.players+" "+(p+1);
+function el(tag,text,cls,box=$("app")){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e}
+function btn(text,fn,cls,box){const b=el("button",text,cls,box);b.onclick=fn;return b}
+function go(s){step=s;draw()}
+const P=(d,c)=>`<path d="${d}" fill="${c}"/>`;
+const C=[
+["#6fbf5a","#3d7a46",P("M22 34Q50-6 78 34Z","#8a6a3b")+P("M44 70h12v18H44z","#d9b45a")],
+["#f08a3c","#2f6f8f",P("M28 30L20 2 46 20ZM72 30L80 2 54 20Z","#f08a3c")+P("M38 55Q50 70 62 55Z","#fff")],
+["#f3e3c3","#4aa37a",P("M14 32Q18 0 50 2T86 32Z","#d9463f")+P("M32 16h8v8h-8zM60 12h9v9h-9z","#fff")],
+["#aab7c4","#a85a32",P("M46 16V4h8v12Z","#ffc94d")+P("M70 62h24v14H70z","#66707c")],
+["#9a6b45","#5b4aa8",P("M22 30L50-2 78 30Z","#3550c8")+P("M44 48L50 62 56 48Z","#ffc94d")],
+["#5fc46a","#333a55",P("M26 26h48v12H26z","#222844")+P("M74 30l20-8-6 18Z","#d9463f")],
+["#e8b04a","#8f2f3f",P("M24 26Q50-4 76 26Z","#223056")+P("M45 12h10v10H45z","#ffc94d")],
+["#8b5a3c","#e8e4da",P("M30 20Q22-2 42 6Q50-6 58 6Q78-2 70 20Z","#fff")],
+["#4f9e58","#b9793f",P("M22 30H78L68 14H32Z","#e0b960")+P("M46 14Q50-4 62 8Z","#ff4d7e")],
+["#2e3a55","#d9573f",P("M28 24Q50 0 72 24Z","#fff")+P("M42 46L50 56 58 46Z","#ffa02e")],
+["#cfeaf5","#46689a",P("M28 26Q14 22 18 4Q28 14 38 18ZM72 26Q86 22 82 4Q72 14 62 18Z","#8a7a6a")],
+["#f28c28","#5a7a32",P("M45 18L48 4 60 6 55 18Z","#4f7a2a")+P("M40 49l5 5 5-5 5 5 5-5","#3a2010")]];
+function av(p){const[h,a,x]=C[p],s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 100 100");s.setAttribute("class","av");s.setAttribute("aria-hidden","true");
+s.innerHTML=P("M22 96Q20 56 50 54T78 96Z",a)+P("M22 66a9 9 0 1 0 1 0M78 66a9 9 0 1 0 1 0",h)+P("M50 12a24 24 0 1 0 1 0Z",h)+x+P("M40 31a6 6 0 1 0 1 0M60 31a6 6 0 1 0 1 0","#fff")+P("M41 34a3 3 0 1 0 1 0M59 34a3 3 0 1 0 1 0","#111")+P("M34 29l13 4M66 29l-13 4","none")+P("M42 46q8 5 16 0","none");return s}
+function finish(points){points.forEach((v,p)=>score[p]+=v);save();go("end")}
+const escaped=()=>{win=false;finish(names.map((_,p)=>p==spy?2:0))};
+function board(){el("h2",t.score);names.map((_,p)=>p).sort((a,b)=>score[b]-score[a]).forEach(p=>el("div",who(p)+": "+score[p]))}
+function draw(){
+clearInterval(clock);
+t=Object.fromEntries(L[lang].split("|").map((v,x)=>[K[x],v]));
+const word=W[lang][cat].split(",")[w];
+document.documentElement.lang=lang;document.documentElement.dir=lang=="ar"?"rtl":"ltr";
+$("lang").hidden=step!="home";$("app").textContent="";el("h1",t.title);
+if(step=="home"){
+el("p",t.how);
+names.forEach((v,p)=>{$("app").append(av(p));const x=el("input","");x.value=v;x.placeholder=t.players+" "+(p+1);x.maxLength=16;x.oninput=()=>{names[p]=x.value;save()}});
+const row=el("div","","row");
+btn(t.add,()=>{if(names.length<12){names.push("");score.push(0);save();draw()}},"",row);
+btn(t.remove,()=>{if(names.length>3){names.pop();score.pop();save();draw()}},"",row);
+el("h2",t.cat);const s=el("select","");[t.food,t.place,t.thing].forEach((c,x)=>s.add(new Option(c,x)));s.value=cat;s.onchange=()=>cat=+s.value;
+btn(t.start,()=>{spy=r(names.length);w=r(6);first=r(names.length);i=0;shown=false;go("deal")},"go");
+if(score.some(v=>v)){board();btn(t.reset,()=>{score=names.map(()=>0);save();draw()})}}
+else if(step=="deal"){
+el("p",t.pass.replace("{x}",who(i)));
+$("app").append(av(i));el("div",!shown?"?":i==spy?t.imposter:word,"card");
+btn(shown?t.hide:t.show,()=>{if(shown&&++i==names.length){left=180;shown=false;return go("talk")}shown=!shown;draw()},"go")}
+else if(step=="talk"){
+el("p",t.clue.replace("{x}",who(first)));
+const show=()=>left?Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):t.timeup;
+const c=el("div",show(),"time");
+clock=setInterval(()=>{if(left){left--;c.textContent=show()}},1000);
+el("h2",t.vote);
+names.forEach((_,p)=>btn(who(p),()=>p==spy?go("guess"):escaped()).prepend(av(p)))}
+else if(step=="guess"){
+el("div",t.caught,"card");el("p",t.guess.replace("{x}",who(spy)));
+btn(t.yes,escaped);
+btn(t.no,()=>{win=true;finish(names.map((_,p)=>p==spy?0:1))})}
+else{
+el("div",win?t.caught:t.escaped,"card");
+$("app").append(av(spy));el("p",who(spy)+" 🕵️");el("p",t.word+": "+word);board();
+btn(t.again,()=>go("home"),"go")}
+}
+draw();
+</script></body></html>
